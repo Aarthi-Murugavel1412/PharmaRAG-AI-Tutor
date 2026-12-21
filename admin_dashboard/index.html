@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSS Knowledge Administration</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark">J</span><div><strong>Knowledge administration</strong><small>JSS Pharma AI Tutor</small></div></div>
+    <span id="environment" class="badge">Preview mode</span>
+  </header>
+  <div class="layout">
+    <nav aria-label="Administration sections">
+      <button data-tab="overview" aria-current="page">Overview</button>
+      <button data-tab="sops">SOP management</button>
+      <button data-tab="machines">Machines</button>
+      <button data-tab="scenarios">Scenarios</button>
+    </nav>
+    <main>
+      <p id="preview-note" class="notice">Preview uses sample data in this tab. Changes do not reach the tutor or its knowledge base.</p>
+      <div id="message" role="status" aria-live="polite"></div>
+      <section id="overview" class="page">
+        <div class="heading"><div><p class="eyebrow">Knowledge base</p><h1>Overview</h1></div></div>
+        <div id="cards" class="cards"></div>
+        <h2>Service status</h2><div id="services" class="services"></div>
+        <h2>Recent documents</h2><div id="recent" class="table-wrap"></div>
+      </section>
+      <section id="sops" class="page" hidden>
+        <div class="heading"><div><p class="eyebrow">Documents</p><h1>SOP management</h1></div>
+          <button class="primary" id="upload-sops">Upload SOPs</button></div>
+        <div class="filters"><label>Search <input id="search" placeholder="Filename or machine"></label>
+          <label>Machine <select id="filter-machine"><option value="">All machines</option></select></label></div>
+        <div id="sop-table" class="table-wrap"></div>
+      </section>
+      <section id="machines" class="page" hidden>
+        <div class="heading"><div><p class="eyebrow">Equipment</p><h1>Machine management</h1></div>
+          <button class="primary" id="add-machine">Add machine</button></div>
+        <div id="machine-table" class="table-wrap"></div>
+      </section>
+      <section id="scenarios" class="page" hidden>
+        <div class="heading"><div><p class="eyebrow">Training</p><h1>Scenario management</h1></div>
+          <button class="primary" id="upload-scenarios">Add scenario</button></div>
+        <div id="scenario-table" class="table-wrap"></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="editor">
+    <form id="editor-form">
+      <h2 id="editor-title"></h2>
+      <div id="fields"></div>
+      <div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary" id="save">Save</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

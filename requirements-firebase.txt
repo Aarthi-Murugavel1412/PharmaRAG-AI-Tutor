@@ -1,0 +1,2 @@
+# Optional data clients for an initialized Firebase application.
+firebase-admin>=6,<8

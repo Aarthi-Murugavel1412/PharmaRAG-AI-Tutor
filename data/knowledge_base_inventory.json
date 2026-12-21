@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-15T05:37:18.164035+00:00",
+  "knowledge_base_root": "knowledge_base",
+  "machine_documents": [
+    {
+      "filename": "knowledge_base/machines/machine_VM-BLEND.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-BLEND",
+      "scope": "machine_specific",
+      "aliases": [
+        "blender",
+        "blending",
+        "octagonal",
+        "lubrication",
+        "magnesium stearate",
+        "rsd"
+      ],
+      "content_sha256": "ab9f82387cddc061595056ef49d9c9568b355824eb4f27574d2631b76c1cdf35",
+      "character_count": 3951,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-COAT.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-COAT",
+      "scope": "machine_specific",
+      "aliases": [
+        "coating",
+        "coating pan",
+        "film coating",
+        "spray",
+        "weight gain"
+      ],
+      "content_sha256": "077ecd99401a3f956b91dcd58016e8632377e59f6ce85171ebb39960c31bc4af",
+      "character_count": 3842,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-COMP.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-COMP",
+      "scope": "machine_specific",
+      "aliases": [
+        "compression",
+        "tablet press",
+        "rtp",
+        "drtp",
+        "press",
+        "metal detector",
+        "hardness"
+      ],
+      "content_sha256": "349f94d5de025e5d144878d5e7a04e260fd987d92f75eb8ed59284f713879e12",
+      "character_count": 4048,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-DISP.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-DISP",
+      "scope": "machine_specific",
+      "aliases": [
+        "dispensing",
+        "rlaf",
+        "laf",
+        "sifter",
+        "weighing",
+        "balance",
+        "vibro sifter",
+        "dispensing booth"
+      ],
+      "content_sha256": "27458101b2c6c4fe79dc891731a15a11e2a7f750b7f1d1d927c72929e5f89af8",
+      "character_count": 3379,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-DRY.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-DRY",
+      "scope": "machine_specific",
+      "aliases": [
+        "dryer",
+        "fbd",
+        "drying",
+        "fluid bed",
+        "lod",
+        "moisture"
+      ],
+      "content_sha256": "86630dc25c5f983346b5f4140c5398a4befb26883c63437b8a868809842946ce",
+      "character_count": 3812,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-GRAN.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-GRAN",
+      "scope": "machine_specific",
+      "aliases": [
+        "granulation",
+        "granulator",
+        "rmg",
+        "binder",
+        "wet massing",
+        "high shear",
+        "chopper",
+        "impeller"
+      ],
+      "content_sha256": "0f802faea3e5ed786c44e882e8e47acb40cefb3d99e975ffbecac3e733ccd172",
+      "character_count": 3638,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-INSP.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-INSP",
+      "scope": "machine_specific",
+      "aliases": [
+        "inspection",
+        "vision",
+        "camera",
+        "defect",
+        "rejects"
+      ],
+      "content_sha256": "e59c6e30146b929df6a4ab81ddbce49cdda6ade46fc742ddd263da79cf9c3556",
+      "character_count": 3469,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-MILL.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-MILL",
+      "scope": "machine_specific",
+      "aliases": [
+        "mill",
+        "milling",
+        "multi mill",
+        "sizing",
+        "screen",
+        "d50",
+        "rotor"
+      ],
+      "content_sha256": "6d0fa7c965b015d48995837381c6d36b9174e6bb1b8fa7e6e504f0b3175e9dbd",
+      "character_count": 4229,
+      "content_preserved": true,
+      "metadata_issues": []
+    },
+    {
+      "filename": "knowledge_base/machines/machine_VM-PACK.md",
+      "loading_status": "loaded",
+      "machine_code": "VM-PACK",
+      "scope": "machine_specific",
+      "aliases": [
+        "packing",
+        "packaging",
+        "blister",
+        "cartoning",
+        "sealing",
+        "vacuum leak"
+      ],
+      "content_sha256": "c2ea5efbb7c5b8942faa007c5a47640f5793462dab6556e975dfac787356348c",
+      "character_count": 3751,
+      "content_preserved": true,
+      "metadata_issues": []
+    }
+  ],
+  "general_documents": [
+    {
+      "filename": "knowledge_base/general/general_machine_controls.md",
+      "loading_status": "loaded",
+      "character_count": 2032,
+      "content_sha256": "e811f4c0394c56849488eb8d7a92df8a537e1a37076562d0785d733da2eb0aad",
+      "content_preserved": true
+    }
+  ],
+  "scenario_files": [
+    {
+      "filename": "knowledge_base/scenarios/scenario_disp-alarm-02.json",
+      "loading_status": "parsed",
+      "content_sha256": "dee0a0fdfcfa96b23b5dbfe3e5b7df822c428d002aa4d3695bc0fa14d76eb690",
+      "character_count": 1283,
+      "content_preserved": true,
+      "scenario_id": "disp-alarm-02",
+      "machine_code": "VM-DISP",
+      "title": "HEPA Differential Pressure Loss (Deviation)"
+    },
+    {
+      "filename": "knowledge_base/scenarios/scenario_para-dry-heater-02.json",
+      "loading_status": "parsed",
+      "content_sha256": "02920f53b5bdeec3af2ac672fa0ac05a361190cf233b6095f235b9afb89cc39b",
+      "character_count": 1080,
+      "content_preserved": true,
+      "scenario_id": "para-dry-heater-02",
+      "machine_code": "VM-DRY",
+      "title": "Inlet Heating Coil Safety Relay Trip"
+    },
+    {
+      "filename": "knowledge_base/scenarios/scenario_para-mill-screen-01.json",
+      "loading_status": "parsed",
+      "content_sha256": "5b44916993ef8f882cda5dcdef6ec7eb19ad6720a742095a5ea0b5594c2e9f0a",
+      "character_count": 1210,
+      "content_preserved": true,
+      "scenario_id": "para-mill-screen-01",
+      "machine_code": "VM-MILL",
+      "title": "Sieve Screen Aperture Mismatch (1.4 mm vs 1.0 mm)"
+    }
+  ],
+  "supplemental_documents": {
+    "pdf_sample_sops": [
+      {
+        "filename": "knowledge_base/sample_SOPs/Good Manufacturing Practices and Inspection (Quality Assuran.pdf",
+        "loading_status": "inspected",
+        "page_count": 413,
+        "pages_with_extractable_text": 413,
+        "pages_without_extractable_text": [],
+        "image_only_pages_without_text": [],
+        "text_extraction_assessment": "text available on every page",
+        "content_sha256": "8fd69c4d253ffaa06b443fffbbdfe826cec90d23095a9e03faff3826d552d253"
+      },
+      {
+        "filename": "knowledge_base/sample_SOPs/Good Manufacturing Practices for Pharmaceuticals, Sixth Edit.pdf",
+        "loading_status": "inspected",
+        "page_count": 418,
+        "pages_with_extractable_text": 402,
+        "pages_without_extractable_text": [
+          1,
+          15,
+          19,
+          55,
+          133,
+          161,
+          245,
+          269,
+          277,
+          299,
+          303,
+          337,
+          353,
+          401,
+          409,
+          418
+        ],
+        "image_only_pages_without_text": [
+          1,
+          418
+        ],
+        "text_extraction_assessment": "partial text; visually review image-only pages and OCR if their content is needed",
+        "content_sha256": "2fed8639834411901620f63912b0f3c5b0a00f651f8407e928fb2f0bef896cd3"
+      },
+      {
+        "filename": "knowledge_base/sample_SOPs/ScheduleM.pdf",
+        "loading_status": "inspected",
+        "page_count": 76,
+        "pages_with_extractable_text": 76,
+        "pages_without_extractable_text": [],
+        "image_only_pages_without_text": [],
+        "text_extraction_assessment": "text available on every page",
+        "content_sha256": "0e042e3a998fcd65f135cbfddca1ca99def146c5a41c6b0ed1f7d7ed99a29f4a"
+      }
+    ],
+    "guides": [
+      {
+        "filename": "machine and qms guide/MACHINES_AND_CONTROLS_GUIDE.md",
+        "loading_status": "inspected",
+        "character_count": 25329,
+        "content_sha256": "8185a9b04f570817234d1e7d39412a2ca30acefedef9621b3003c27d290176aa"
+      }
+    ],
+    "screenshots": {
+      "count": 22,
+      "filenames": [
+        "machine and qms guide/machine_ui/1.dispensing.png",
+        "machine and qms guide/machine_ui/2.granulation_and_vibrosifter.png",
+        "machine and qms guide/machine_ui/3.drying.png",
+        "machine and qms guide/machine_ui/4.milling.png",
+        "machine and qms guide/machine_ui/5.blending.png",
+        "machine and qms guide/machine_ui/6.1.compression - single rotar.png",
+        "machine and qms guide/machine_ui/6.2.compression - double rotar.png",
+        "machine and qms guide/machine_ui/7.coating.png",
+        "machine and qms guide/machine_ui/8.inspection.png",
+        "machine and qms guide/machine_ui/9.1.blister packing.png",
+        "machine and qms guide/machine_ui/9.2.alu alu packing.png",
+        "machine and qms guide/machine_ui/9.3.sachet packing.png",
+        "machine and qms guide/machine_ui/9.4. bottle packing.png",
+        "machine and qms guide/machine_ui/CHATBOT_SAMPLE_UI.png",
+        "machine and qms guide/qms_ui/1.QMS_Monitor.png",
+        "machine and qms guide/qms_ui/2.QMS_QA.png",
+        "machine and qms guide/qms_ui/3.QMS_InvestigationOfficer.png",
+        "machine and qms guide/qms_ui/4.QMS_SME.png",
+        "machine and qms guide/qms_ui/5.QMS_QC.png",
+        "machine and qms guide/qms_ui/6.QMS_Maintenance.png",
+        "machine and qms guide/qms_ui/7.QMS_CAPA.png",
+        "machine and qms guide/qms_ui/QMS_CHATBOT_UI.png"
+      ],
+      "text_extraction_assessment": "image content requires visual inspection or OCR; Markdown guide text does not extract screenshot labels"
+    }
+  },
+  "metadata_issues": [],
+  "load_issues": [],
+  "summary_counts": {
+    "machine_files_discovered": 9,
+    "machine_files_loaded": 9,
+    "machine_files_with_valid_metadata": 9,
+    "duplicate_machine_codes": 0,
+    "general_documents_discovered": 1,
+    "general_documents_loaded": 1,
+    "scenario_files_discovered": 3,
+    "scenario_files_parsed": 3,
+    "sample_pdfs_discovered": 3,
+    "sample_pdf_pages": 907,
+    "sample_pdf_pages_with_extractable_text": 891,
+    "machine_qms_guides_discovered": 1,
+    "guide_screenshots_discovered": 22,
+    "load_or_metadata_issues": 0
+  }
+}

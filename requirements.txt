@@ -1,0 +1,9 @@
+fastapi==0.168.0
+uvicorn==0.56.0
+ollama==0.6.5
+chromadb==1.5.9
+python-dotenv==1.2.4
+PyYAML==6.0.4
+pypdf==7.4.0
+tokenizers==0.23.3
+

@@ -1,0 +1,23 @@
+{
+  "id": "para-mill-screen-01",
+  "machineCode": "VM-MILL",
+  "title": "Sieve Screen Aperture Mismatch (1.4 mm vs 1.0 mm)",
+  "difficulty": "BEGINNER",
+  "type": "EQUIPMENT_ALARM",
+  "description": "Coarse 1.4 mm screen is mounted on the mill instead of validated 1.0 mm round-hole screen.",
+  "learningObjective": "Inspect sieve screen aperture during line clearance, swap to 1.0 mm validated screen, and verify integrity.",
+  "targetParameter": "Validated screen: 1.0 mm round-hole",
+  "faultCondition": "Mounted sieve screen aperture deviates from validated 1.0 mm batch recipe (1.4 mm installed)",
+  "initialState": {
+    "installedScreenMm": 1.4,
+    "validatedScreenMm": 1.0
+  },
+  "ragGuidance": {
+    "socraticHints": [
+      "Which screen size does the batch record name for this product?",
+      "What does the SCREEN CHECK on the HMI compare, and what did it report?"
+    ],
+    "scientificRationale": "A wrong screen size changes the granule size distribution (D50), which changes flow, fill weight and tablet hardness downstream.",
+    "expectedDecision": "Do not start milling. Stop, report the mismatch, fit the validated 1.0 mm screen, then repeat SCREEN CHECK until it shows verified."
+  }
+}

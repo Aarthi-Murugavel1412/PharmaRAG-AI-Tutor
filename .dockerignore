@@ -1,0 +1,14 @@
+.env
+.git
+__pycache__/
+*.py[cod]
+data/
+knowledge_base/
+machine and qms guide/
+scripts/*
+!scripts/chunk_documents.py
+!scripts/reindex_knowledge_base.py
+!scripts/index_general_controls.py
+venv/
+.venv/
+

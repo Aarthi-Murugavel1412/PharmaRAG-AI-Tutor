@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSS Pharma AI Tutor</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">J</div>
+      <div><strong>JSS Pharma AI Tutor</strong><span>Simulator learning workspace</span></div>
+    </div>
+    <button id="connection" class="connection" type="button" title="Check service connection">
+      <span class="status-dot"></span><span id="connection-text">Checking connection</span>
+    </button>
+  </header>
+  <main class="workspace">
+    <aside class="context-panel" aria-label="Tutor context">
+      <p class="eyebrow">Learning settings</p>
+      <h1>Session context</h1>
+      <p class="intro">Choose a machine and an optional scenario for your questions.</p>
+      <label for="machine">Machine</label>
+      <select id="machine" disabled><option>Loading machines</option></select>
+      <label for="mode">Tutor mode</label>
+      <select id="mode">
+        <option value="PRACTICE">Practice</option>
+        <option value="GUIDED">Guided</option>
+        <option value="EXAM" disabled>Exam (unavailable)</option>
+      </select>
+      <label for="scenario">Active scenario</label>
+      <select id="scenario"><option value="">No scenario</option></select>
+      <button id="refresh-context" class="refresh-context" type="button">Refresh machines and scenarios</button>
+      <p class="panel-note">A machine named in your question takes priority over the selection.</p>
+    </aside>
+    <section class="chat-panel" aria-label="Tutor conversation">
+      <div class="chat-header">
+        <div><p class="eyebrow">Tutor conversation</p><h2>Ask the tutor</h2></div>
+        <span class="local-badge">Local workspace</span>
+      </div>
+      <div id="messages" class="messages" aria-live="polite" aria-relevant="additions">
+        <article class="message assistant">
+          <div class="message-label">AI Tutor</div>
+          <p>Welcome. Ask a question about your selected machine, its operating limits, or the active scenario. I’ll include the source sections I used.</p>
+          <div class="suggestions">
+            <button type="button" data-question="What is the LOD limit in the dryer?">Ask about dryer LOD</button>
+            <button type="button" data-question="Why is my Start button locked?">Ask about Start controls</button>
+          </div>
+        </article>
+      </div>
+      <form id="chat-form" class="composer">
+        <label for="question">Your question</label>
+        <textarea id="question" rows="2" maxlength="1000" placeholder="Ask a pharma training question…" required></textarea>
+        <div class="composer-bottom">
+          <span>Enter to send · Shift + Enter for a new line</span>
+          <button id="send" type="submit">Send question</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      # Reuse the existing Windows Ollama service and its local model files.
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:3b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      NOMIC_TOKENIZER_PATH: /app/data/nomic_tokenizer.json
+      KB_DIR: /kb
+      CHROMA_DIR: /chroma
+    volumes:
+      - type: bind
+        source: ./knowledge_base
+        target: /kb
+        read_only: true
+      - type: bind
+        source: ./data
+        target: /app/data
+      # Keep using the existing persistent ChromaDB created by the demo.
+      - type: bind
+        source: ../jss-pharma-rag-demo/chroma_db
+        target: /chroma
+    restart: unless-stopped
+

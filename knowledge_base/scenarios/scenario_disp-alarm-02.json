@@ -1,0 +1,24 @@
+{
+  "id": "disp-alarm-02",
+  "machineCode": "VM-DISP",
+  "title": "HEPA Differential Pressure Loss (Deviation)",
+  "difficulty": "INTERMEDIATE",
+  "type": "EQUIPMENT_ALARM",
+  "description": "During dispensing, HEPA filter differential pressure drops below the 15 Pa threshold, risking airflow containment.",
+  "learningObjective": "Identify the magnehelic alarm, pause dispensing, and re-establish the laminar barrier before resuming.",
+  "targetParameter": "Alarm trigger: differential pressure below 15 Pa (limit 15 to 35 Pa)",
+  "faultCondition": "Airflow velocity fluctuation at step 2",
+  "initialState": {
+    "rlafPressurePa": 12,
+    "rlafAlarm": true,
+    "exposedApiOpen": true
+  },
+  "ragGuidance": {
+    "socraticHints": [
+      "Check the magnehelic gauge reading and compare it with the qualified RLAF band.",
+      "Think about the risk to the operator and the product if dispensing continues without laminar airflow."
+    ],
+    "scientificRationale": "Reverse Laminar Air Flow relies on a differential pressure barrier to contain potent API dust and protect the weighing zone from cross-contamination.",
+    "expectedDecision": "Stop dispensing immediately, seal or close the material containers, and inspect the HEPA pre-filters or escalate to engineering."
+  }
+}

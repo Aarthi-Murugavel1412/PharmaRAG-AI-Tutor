@@ -1,0 +1,23 @@
+{
+  "id": "para-dry-heater-02",
+  "machineCode": "VM-DRY",
+  "title": "Inlet Heating Coil Safety Relay Trip",
+  "difficulty": "BEGINNER",
+  "type": "EQUIPMENT_ALARM",
+  "description": "Process air heater contactor trips offline mid-cycle; temperature collapses toward ambient.",
+  "learningObjective": "Verify minimum fluidisation airflow (≥ 450 CFM) and reset heating coil safety relay.",
+  "targetParameter": "Inlet air 60 C, airflow 450 CFM, LOD at or below 2.0 %",
+  "faultCondition": "Electric heating coil thermal contactor tripped offline mid-cycle",
+  "initialState": {
+    "heaterOn": false,
+    "airflowCfm": 450
+  },
+  "ragGuidance": {
+    "socraticHints": [
+      "What does the heater need in order to stay on?",
+      "What happened to the drying timer when the heater went off?"
+    ],
+    "scientificRationale": "Without heated airflow the bed cannot evaporate moisture, so drying stalls and LOD stays above the limit.",
+    "expectedDecision": "Acknowledge the alarm, restore airflow, reset the heater and let the bed re-stabilise before drying continues."
+  }
+}
