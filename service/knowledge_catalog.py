@@ -82,6 +82,16 @@ class LocalCatalog:
             raise KeyError(key)
         return bytes(row[0])
 
+    def delete(self, kind: str, key: str) -> None:
+        with self.lock, self.db:
+            self.db.execute("DELETE FROM catalog WHERE kind=? AND id=?", (kind, key))
+
+    def delete_blob(self, key: str) -> None:
+        with self.lock, self.db:
+            removed = self.db.execute("DELETE FROM blobs WHERE id=?", (key,)).rowcount
+        if not removed:
+            raise KeyError(key)
+
     def close(self) -> None:
         with self.lock:
             self.db.close()
@@ -118,6 +128,26 @@ class FirebaseCatalog:
 
     def get_blob(self, key: str) -> bytes:
         return self.bucket.blob(key).download_as_bytes()
+
+    def delete(self, kind: str, key: str) -> None:
+        self.firestore.collection("rag_" + kind).document(key).delete()
+
+    def delete_blob(self, key: str) -> None:
+        blob = self.bucket.blob(key)
+        if blob.exists():
+            blob.delete()
+
+    def list_blobs(self, prefix: str = "knowledge-base/") -> list[dict]:
+        """List objects stored under prefix in Firebase Cloud Storage."""
+        return [
+            {
+                "name": blob.name,
+                "size": blob.size,
+                "content_type": blob.content_type,
+                "updated": blob.updated.isoformat() if blob.updated else None,
+            }
+            for blob in self.bucket.list_blobs(prefix=prefix)
+        ]
 
 
 class MirroredCatalog:
@@ -170,6 +200,10 @@ class MirroredCatalog:
                     continue
                 if entry["operation"] == "blob":
                     self.remote.put_blob(entry["key"], self.local.get_blob(entry["key"]), entry["content_type"])
+                elif entry["operation"] == "delete":
+                    self.remote.delete(entry["kind"], entry["key"])
+                elif entry["operation"] == "delete_blob":
+                    self.remote.delete_blob(entry["key"])
                 else:
                     # A later local update may already have reached the cloud.
                     # Replay the current value so an older retry cannot replace it.
@@ -200,3 +234,108 @@ class MirroredCatalog:
                     self.local.put(kind, record["id"], record)
                     total += 1
             return total
+
+    def delete(self, kind: str, key: str) -> None:
+        with self.lock:
+            self.local.delete(kind, key)
+            try:
+                self.remote.delete(kind, key)
+            except Exception:
+                self._queue({"operation": "delete", "kind": kind, "key": key})
+                raise
+
+    def delete_blob(self, key: str) -> None:
+        with self.lock:
+            try:
+                self.local.delete_blob(key)
+            except KeyError:
+                pass
+            try:
+                self.remote.delete_blob(key)
+            except Exception:
+                self._queue({"operation": "delete_blob", "key": key})
+                raise
+
+
+class CloudFileCatalog:
+    """Store original files in Firebase and mirror metadata for local readers.
+
+    Document bytes are uploaded to Cloud Storage and read back into memory.
+    They are not written to the local catalog. Firestore is the metadata
+    source of truth; the local database keeps a metadata copy so machine
+    routing and reindexing can see the same records after a restart.
+    """
+
+    def __init__(self, local: LocalCatalog, remote: FirebaseCatalog):
+        self.local = local
+        self.remote = remote
+
+    def get(self, kind: str, key: str) -> dict | None:
+        return self.remote.get(kind, key)
+
+    def list(self, kind: str) -> list[dict]:
+        return [record for record in self.remote.list(kind) if record]
+
+    def put(self, kind: str, key: str, value: dict) -> None:
+        self.remote.put(kind, key, value)
+        self.local.put(kind, key, value)
+
+    def put_blob(self, key: str, data: bytes, content_type: str) -> None:
+        self.remote.put_blob(key, data, content_type)
+
+    def get_blob(self, key: str) -> bytes:
+        return self.remote.get_blob(key)
+
+    def delete(self, kind: str, key: str) -> None:
+        self.remote.delete(kind, key)
+        self.local.delete(kind, key)
+
+    def delete_blob(self, key: str) -> None:
+        self.remote.delete_blob(key)
+
+    def list_blobs(self, prefix: str = "knowledge-base/") -> list[dict]:
+        return self.remote.list_blobs(prefix)
+
+
+class FirestoreCloudinaryCatalog:
+    """Store metadata in Firestore (mirrored locally) and raw files in Cloudinary.
+
+    Firestore remains the metadata source of truth for `rag_documents` and
+    `rag_machines`. File bytes are uploaded directly to Cloudinary with
+    `resource_type="raw"` and never written to the local SQLite database.
+    """
+
+    def __init__(self, local: LocalCatalog, firestore_client, blob_store):
+        self.local = local
+        self.firestore = firestore_client
+        self.storage = blob_store
+
+    def get(self, kind: str, key: str) -> dict | None:
+        snapshot = self.firestore.collection("rag_" + kind).document(key).get()
+        return snapshot.to_dict() if snapshot.exists else None
+
+    def list(self, kind: str) -> list[dict]:
+        return [
+            record for record in (doc.to_dict() for doc in self.firestore.collection("rag_" + kind).stream())
+            if record
+        ]
+
+    def put(self, kind: str, key: str, value: dict) -> None:
+        self.firestore.collection("rag_" + kind).document(key).set(value)
+        self.local.put(kind, key, value)
+
+    def delete(self, kind: str, key: str) -> None:
+        self.firestore.collection("rag_" + kind).document(key).delete()
+        self.local.delete(kind, key)
+
+    def put_blob(self, key: str, data: bytes, content_type: str) -> dict:
+        return self.storage.upload(key, data, content_type)
+
+    def get_blob(self, key: str) -> bytes:
+        return self.storage.download(key)
+
+    def delete_blob(self, key: str) -> None:
+        self.storage.delete(key)
+
+    def list_blobs(self, prefix: str = "knowledge-base/") -> list[dict]:
+        return self.storage.list(prefix)

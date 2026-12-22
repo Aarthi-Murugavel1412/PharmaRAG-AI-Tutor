@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// All SOP and scenario files are read and written exclusively by the
+// authenticated FastAPI backend using the Firebase Admin SDK (which bypasses
+// client-side rules). Deny all direct client access to Firebase Storage.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

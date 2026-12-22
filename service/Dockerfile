@@ -10,6 +10,7 @@ COPY requirements.txt /app/requirements.txt
 RUN python -m pip install --no-cache-dir -r /app/requirements.txt
 COPY service /app/service
 COPY frontend /app/frontend
+COPY admin_dashboard /app/admin_dashboard
 COPY scripts/chunk_documents.py scripts/reindex_knowledge_base.py scripts/index_general_controls.py /app/scripts/
 
 EXPOSE 8000

@@ -8,11 +8,18 @@ services:
     environment:
       # Reuse the existing Windows Ollama service and its local model files.
       OLLAMA_BASE_URL: http://host.docker.internal:11434
-      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:3b}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:1.7b}
       EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
       NOMIC_TOKENIZER_PATH: /app/data/nomic_tokenizer.json
       KB_DIR: /kb
       CHROMA_DIR: /chroma
+      # Leave the host unset so the API keeps the mounted collection below.
+      CHROMA_HOST: ""
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      ADMIN_CATALOG_PATH: /app/data/admin_catalog.sqlite3
     volumes:
       - type: bind
         source: ./knowledge_base
@@ -21,9 +28,35 @@ services:
       - type: bind
         source: ./data
         target: /app/data
-      # Keep using the existing persistent ChromaDB created by the demo.
+      - type: bind
+        source: ./admin_dashboard
+        target: /app/admin_dashboard
+        read_only: true
+      - type: bind
+        source: ./certs
+        target: /app/certs
+        read_only: true
+      # Live Chroma database. This host directory survives container restarts.
+      # Do not point CHROMA_HOST at the empty server below unless this data
+      # has already been copied into that server.
       - type: bind
         source: ../jss-pharma-rag-demo/chroma_db
         target: /chroma
     restart: unless-stopped
 
+  chromadb:
+    image: chromadb/chroma:1.5.3
+    container_name: pharma-chromadb
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v2/heartbeat"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  chroma_data:

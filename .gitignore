@@ -11,9 +11,13 @@ data/chroma_backups/
 data/registered_scenarios.json
 data/registered_machines.json
 data/admin_catalog.sqlite3*
+data/ca-bundle.pem
 data/benchmarks/
 data/task8_test_state.json
 .pytest_cache/
 .ruff_cache/
 certs/*.crt
+certs/*.json
+*firebase-adminsdk*.json
+*service-account*.json
 

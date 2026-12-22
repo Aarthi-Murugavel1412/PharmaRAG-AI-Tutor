@@ -10,7 +10,13 @@
 <body>
   <header>
     <div class="brand"><span class="mark">J</span><div><strong>Knowledge administration</strong><small>JSS Pharma AI Tutor</small></div></div>
-    <span id="environment" class="badge">Preview mode</span>
+    <div class="header-controls">
+      <label class="admin-key">Admin key
+        <input id="admin-key" type="password" placeholder="X-Admin-Key" autocomplete="off" spellcheck="false">
+      </label>
+      <button type="button" id="connect" class="header-btn">Connect</button>
+      <span id="environment" class="badge">Connecting…</span>
+    </div>
   </header>
   <div class="layout">
     <nav aria-label="Administration sections">
@@ -18,9 +24,10 @@
       <button data-tab="sops">SOP management</button>
       <button data-tab="machines">Machines</button>
       <button data-tab="scenarios">Scenarios</button>
+      <button data-tab="storage">Storage &amp; index</button>
     </nav>
     <main>
-      <p id="preview-note" class="notice">Preview uses sample data in this tab. Changes do not reach the tutor or its knowledge base.</p>
+      <p id="preview-note" class="notice">Connecting to the live knowledge-base API…</p>
       <div id="message" role="status" aria-live="polite"></div>
       <section id="overview" class="page">
         <div class="heading"><div><p class="eyebrow">Knowledge base</p><h1>Overview</h1></div></div>
@@ -31,8 +38,16 @@
       <section id="sops" class="page" hidden>
         <div class="heading"><div><p class="eyebrow">Documents</p><h1>SOP management</h1></div>
           <button class="primary" id="upload-sops">Upload SOPs</button></div>
-        <div class="filters"><label>Search <input id="search" placeholder="Filename or machine"></label>
-          <label>Machine <select id="filter-machine"><option value="">All machines</option></select></label></div>
+        <div class="filters">
+          <label>Search <input id="search" placeholder="Filename or machine"></label>
+          <label>Type <select id="filter-type">
+            <option value="sop">SOPs</option>
+            <option value="">All documents</option>
+            <option value="general">General</option>
+            <option value="reference">Reference</option>
+          </select></label>
+          <label>Machine <select id="filter-machine"><option value="">All machines</option></select></label>
+        </div>
         <div id="sop-table" class="table-wrap"></div>
       </section>
       <section id="machines" class="page" hidden>
@@ -45,11 +60,24 @@
           <button class="primary" id="upload-scenarios">Add scenario</button></div>
         <div id="scenario-table" class="table-wrap"></div>
       </section>
+      <section id="storage" class="page" hidden>
+        <div class="heading"><div><p class="eyebrow">Infrastructure</p><h1>Storage &amp; index inspection</h1></div>
+          <button id="refresh-storage">Refresh</button></div>
+        <p class="notice">Cloudinary raw assets appear here and in the Cloudinary Console under Assets → Raw (prefix <code>knowledge-base/</code>). ChromaDB rows list collection counts, chunk IDs, metadata, and text previews.</p>
+        <h2>Cloudinary raw files</h2>
+        <div id="cloudinary-table" class="table-wrap"></div>
+        <h2>ChromaDB collection</h2>
+        <div id="index-cards" class="cards"></div>
+        <div id="index-by-source" class="table-wrap" style="margin-top:12px"></div>
+        <h2>ChromaDB chunks</h2>
+        <div id="chunk-table" class="table-wrap"></div>
+      </section>
     </main>
   </div>
   <dialog id="editor">
     <form id="editor-form">
       <h2 id="editor-title"></h2>
+      <p id="editor-error" role="alert" hidden></p>
       <div id="fields"></div>
       <div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary" id="save">Save</button></div>
     </form>

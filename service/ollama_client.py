@@ -20,7 +20,7 @@ from service.progress import notify, progress_callback
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(PROJECT_ROOT / ".env")
 BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-CHAT_MODEL = os.getenv("CHAT_MODEL", "qwen2.5:3b")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "qwen3:1.7b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
 
 

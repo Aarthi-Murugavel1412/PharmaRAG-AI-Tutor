@@ -6,4 +6,7 @@ python-dotenv==1.2.4
 PyYAML==6.0.4
 pypdf==7.4.0
 tokenizers==0.23.3
+python-multipart==0.0.20
+firebase-admin>=6,<8
+cloudinary>=1.41,<2
 

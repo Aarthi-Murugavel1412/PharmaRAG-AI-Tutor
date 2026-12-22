@@ -25,6 +25,7 @@ from service.tutor import answer_question, tutor_options
 from service.progress import progress_callback
 from service.machine_store import MachineValidationError, register_machine, reindex_all
 
+from service.admin_api import router as admin_router
 from service.scenario_store import (
     ScenarioNotFoundError,
     ScenarioValidationError,
@@ -39,7 +40,10 @@ app = FastAPI(title="JSS Pharma Simulator AI Tutor Service")
 LOGGER = logging.getLogger(__name__)
 MODEL_SLOT = threading.BoundedSemaphore(1)
 FRONTEND = Path(PROJECT_ROOT) / "frontend"
+ADMIN_UI = Path(PROJECT_ROOT) / "admin_dashboard"
+app.include_router(admin_router)
 app.mount("/assets", StaticFiles(directory=FRONTEND, check_dir=False), name="assets")
+app.mount("/admin", StaticFiles(directory=ADMIN_UI, html=True), name="admin")
 
 
 @app.get("/", include_in_schema=False)

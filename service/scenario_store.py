@@ -180,6 +180,17 @@ def _persistent_collection(path_text: str) -> Any:
 
 
 def existing_collection() -> Any:
+    """Open the current collection.
+
+    The default is the existing on-disk Chroma database. CHROMA_HOST is an
+    optional server address and is used only when it is set, so the persistent
+    knowledge base is not replaced by an empty server.
+    """
+    host = os.getenv("CHROMA_HOST", "").strip()
+    if host:
+        port = int(os.getenv("CHROMA_PORT", "8000"))
+        client = chromadb.HttpClient(host=host, port=port)
+        return client.get_collection(name=COLLECTION_NAME)
     path = chroma_path().resolve()
     if not (path / "chroma.sqlite3").is_file():
         raise RuntimeError(f"Existing ChromaDB was not found at {path}.")
