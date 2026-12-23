@@ -78,6 +78,16 @@ h1, h2 { margin: 0; line-height: 1.2; letter-spacing: -.035em; }
 h1 { font-size: 24px; }
 h2 { font-size: 27px; }
 .intro { margin: 10px 0 22px; }
+.system-mode {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #d9b46a;
+  border-radius: 9px;
+  background: #fff7e6;
+  color: #6f4d12;
+  font-size: 13px;
+  font-weight: 650;
+}
 label { display: block; font-size: 14px; font-weight: 650; margin: 16px 0 7px; }
 select, textarea {
   width: 100%;

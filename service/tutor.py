@@ -28,10 +28,18 @@ KB_ROOT = _resolve_path(os.getenv("KB_DIR", "./knowledge_base"), PROJECT_ROOT / 
 FRONT = re.compile(r"\A(?:\ufeff)?---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
 WORDS = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 ACTION_REQUEST = re.compile(
-    r"\b(stuck|give me (?:the )?(?:action|answer|solution)|tell me (?:the )?(?:action|answer|solution))\b",
+    r"\b(stuck|troubleshoot(?:ing)?|corrective action|expected (?:action|decision|steps?)|"
+    r"what (?:is|are) the (?:expected )?(?:action|decision|steps?)|"
+    r"give me (?:the )?(?:action|answer|solution|steps?|decision)|"
+    r"tell me (?:the )?(?:action|answer|solution|steps?|decision)|"
+    r"how (?:do|can) i (?:fix|resolve|troubleshoot))\b",
     re.IGNORECASE,
 )
 GUIDANCE_QUESTION = re.compile(r"\bwhat (?:should|do) (?:i|we) do\b", re.IGNORECASE)
+MACHINE_CLARIFICATION = (
+    "Please select a machine from the Machine list, or name the machine in your question "
+    "(for example, VM-DRY or the fluid bed dryer), so I can look up the relevant SOP."
+)
 COMMON_WORDS = frozenset(
     "what when where which why how should could would does this that from have with "
     "about into your their there tell please need want does make give".split()
@@ -87,9 +95,7 @@ def tutor_options() -> dict[str, Any]:
     }
 
 
-def route_machine(question: str, active: str, catalog: dict[str, Machine]) -> tuple[Machine, bool]:
-    if active not in catalog:
-        raise ValueError(f"Unknown activeMachine '{active}'. Choose a listed machine code.")
+def _machine_matches(question: str, catalog: dict[str, Machine]) -> list[tuple[int, int, str]]:
     matches: list[tuple[int, int, str]] = []
     for machine in catalog.values():
         short_name = machine.name.split(" (", 1)[0]
@@ -99,10 +105,80 @@ def route_machine(question: str, active: str, catalog: dict[str, Machine]) -> tu
             match = re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", question, re.IGNORECASE)
             if match:
                 matches.append((match.start(), -len(term), machine.code))
-    if not matches:
-        return catalog[active], False
     matches.sort()
+    return matches
+
+
+def route_machine(question: str, active: str, catalog: dict[str, Machine]) -> tuple[Machine | None, bool]:
+    active = (active or "").strip()
+    if active and active not in catalog:
+        raise ValueError(f"Unknown activeMachine '{active}'. Choose a listed machine code.")
+    matches = _machine_matches(question, catalog)
+    if not matches:
+        return (catalog[active], False) if active else (None, False)
     return catalog[matches[0][2]], len({item[2] for item in matches}) > 1
+
+
+def _normalize_text(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", (text or "").lower())).strip()
+
+
+def _scenario_mentions(question: str, scenarios: list[dict[str, str]]) -> list[dict[str, str]]:
+    haystack = f" {_normalize_text(question)} "
+    found: dict[str, dict[str, str]] = {}
+    for item in scenarios:
+        title = item["title"]
+        base_title = re.split(r"\s*[(\-–:]\s*", title, maxsplit=1)[0]
+        for term in (item["id"], title, base_title):
+            needle = _normalize_text(term)
+            if len(needle) < 3:
+                continue
+            if re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", haystack):
+                found[item["id"]] = item
+                break
+    return list(found.values())
+
+
+def _resolve_scenario(
+    question: str,
+    active_scenario: str | None,
+    scenarios: list[dict[str, str]],
+    machine: Machine | None,
+) -> tuple[dict[str, str] | None, str | None]:
+    known = {item["id"] for item in scenarios}
+    mentioned = _scenario_mentions(question, scenarios)
+    if len(mentioned) == 1:
+        return mentioned[0], None
+    if len(mentioned) > 1:
+        labels = "; ".join(f"'{item['title']}' ({item['id']})" for item in mentioned)
+        return None, (
+            f"Your question mentions more than one scenario ({labels}). "
+            "Which scenario should I use? Select it under Active scenario or include its title."
+        )
+    if active_scenario and active_scenario in known:
+        return next(item for item in scenarios if item["id"] == active_scenario), None
+    if re.search(r"\bscenario\b", question, re.IGNORECASE):
+        candidates = [
+            item for item in scenarios if not machine or item["machineCode"] == machine.code
+        ]
+        if len(candidates) == 1:
+            return candidates[0], None
+        if len(candidates) > 1:
+            labels = "; ".join(f"'{item['title']}' ({item['id']})" for item in candidates)
+            return None, (
+                f"Which scenario are you asking about? Available scenarios: {labels}. "
+                "Select one under Active scenario or include its title in your question."
+            )
+        if machine:
+            return None, (
+                f"There are no scenarios available for {machine.code}. "
+                "Select a scenario under Active scenario or ask a machine SOP question."
+            )
+        return None, (
+            "Please select a scenario under Active scenario, or include the scenario title "
+            "in your question."
+        )
+    return None, None
 
 
 def _collection():
@@ -125,12 +201,12 @@ def _matches(collection, vector: list[float], where: dict, count: int) -> list[d
     ]
 
 
-def _scenario_pieces(collection, scenario_id: str | None, machine_code: str) -> list[dict]:
-    if not scenario_id or scenario_id not in {s["id"] for s in scenario_options()}:
+def _scenario_pieces(collection, scenario_id: str | None) -> list[dict]:
+    if not scenario_id:
         return []
     result = collection.get(
         where={"$and": [
-            {"record_type": "scenario_chunk"}, {"scenario_id": scenario_id}, {"machine_code": machine_code},
+            {"record_type": "scenario_chunk"}, {"scenario_id": scenario_id},
         ]},
         include=["documents", "metadatas"],
     )
@@ -139,6 +215,34 @@ def _scenario_pieces(collection, scenario_id: str | None, machine_code: str) -> 
         for key, doc, meta in zip(result["ids"], result["documents"], result["metadatas"])
     ]
     return sorted(pieces, key=lambda piece: piece["metadata"].get("chunk_type") != "safe_context")
+
+
+def _clarification(
+    message: str,
+    mode: str,
+    started: float,
+    *,
+    machine: Machine | None = None,
+    needs_machine: bool = False,
+    needs_scenario: bool = False,
+) -> dict[str, Any]:
+    return {
+        "answer": message,
+        "answerStyle": "clarification",
+        "machineUsed": machine.code if machine else None,
+        "machineName": machine.name if machine else None,
+        "scenarioUsed": None,
+        "mode": mode,
+        "sources": [],
+        "retrievalDetails": {"scenario": [], "sopSections": [], "generalControls": []},
+        "insufficientInformation": False,
+        "routingNote": None,
+        "needsClarification": True,
+        "needsMachineSelection": needs_machine,
+        "needsScenarioSelection": needs_scenario,
+        "elapsedSeconds": round(time.monotonic() - started, 2),
+        "timingsMs": {},
+    }
 
 
 def _source(piece: dict, kind: str, source_id: str) -> dict:
@@ -300,7 +404,24 @@ def answer_question(question: str, active_machine: str, scenario_id: str | None,
     clock = time.perf_counter()
     notify("routing")
     catalog = machine_catalog()
-    machine, multiple = route_machine(question, active_machine, catalog)
+    machine, multiple = route_machine(question, (active_machine or "").strip(), catalog)
+    scenarios = scenario_options()
+    resolved_scenario, scenario_clarification = _resolve_scenario(
+        question, scenario_id, scenarios, machine
+    )
+    if scenario_clarification:
+        return _clarification(
+            scenario_clarification, mode, started, machine=machine, needs_scenario=True
+        )
+    if machine is None and resolved_scenario:
+        machine = catalog.get(resolved_scenario["machineCode"]) or Machine(
+            resolved_scenario["machineCode"], resolved_scenario["machineCode"], ()
+        )
+    if machine is None:
+        return _clarification(
+            MACHINE_CLARIFICATION, mode, started, needs_machine=True
+        )
+    resolved_scenario_id = resolved_scenario["id"] if resolved_scenario else None
     notify("embedding")
     stamp = time.perf_counter()
     vector = embed_query(question)
@@ -308,7 +429,7 @@ def answer_question(question: str, active_machine: str, scenario_id: str | None,
     notify("retrieving")
     stamp = time.perf_counter()
     collection = _collection()
-    scenario = _scenario_pieces(collection, scenario_id, machine.code)
+    scenario = _scenario_pieces(collection, resolved_scenario_id)
     comparison = _scenario_comparison(scenario)
     action_requested = bool(ACTION_REQUEST.search(question))
     guidance_requested = bool(scenario and GUIDANCE_QUESTION.search(question) and not action_requested)
@@ -322,7 +443,7 @@ def answer_question(question: str, active_machine: str, scenario_id: str | None,
     notify("preparing")
     stamp = time.perf_counter()
     entries = (
-        [(p, "scenario", scenario_id or "") for p in scenario]
+        [(p, "scenario", resolved_scenario_id or "") for p in scenario]
         + [(p, "machine", machine.code) for p in sop]
         + [(p, "general", "ALL") for p in controls]
     )
@@ -355,7 +476,7 @@ def answer_question(question: str, active_machine: str, scenario_id: str | None,
         context = f"[Scenario comparison] {comparison}\n\n" + context
     system = f"""You are a pharmaceutical manufacturing tutor for {machine.code}, {machine.name}.
 Use only the supplied context to answer the question. Do not use outside facts or invent numbers,
-limits, procedures, or GMP rules. Answer only for {machine.code}. General controls can explain
+limits, procedures, scenario facts, or GMP rules. Answer only for {machine.code}. General controls can explain
 general behavior, but cannot supply machine-specific values. Use plain words, at most four sentences.
 For a limit or range, include both the minimum and maximum when the SOP gives them.
 Prefer the named parameter's operating limits over values in example deviations. Do not
@@ -366,6 +487,8 @@ For a locked control, mention the machine-specific prerequisite when the SOP giv
 along with relevant general prerequisites. Do not assume which prerequisite failed unless
 the scenario states it.
 For a scenario reading, use the threshold and units stated in that scenario's target parameter.
+Use the scenario description, initial state, hints, rationale, and expected decision when answering
+scenario questions. Do not invent scenario or SOP facts that are not in the context.
 Check the comparison carefully. Machine SOP limits may describe a different condition.
 When a student asks what to do without requesting the action explicitly, ask a guiding
 question from the scenario hints. Do not give the corrective action in that first reply.
@@ -438,7 +561,7 @@ CONTEXT:
         sufficient = False
     elif not sufficient:
         answer = f"That isn't in the SOPs I have for {machine.name.split(' (', 1)[0].lower()}."
-    scenario_used = scenario_id if scenario else None
+    scenario_used = resolved_scenario_id if scenario else None
     total_ms = (time.perf_counter() - clock) * 1000
     timings = {key: round(value, 2) for key, value in {
         "embeddingMs": embedding_ms, "retrievalMs": retrieval_ms, "contextMs": context_ms,

@@ -24,7 +24,13 @@
       <button data-tab="sops">SOP management</button>
       <button data-tab="machines">Machines</button>
       <button data-tab="scenarios">Scenarios</button>
+      <button data-tab="mode">Mode management</button>
       <button data-tab="storage">Storage &amp; index</button>
+      <div class="nav-info">
+        <span class="nav-info-title">About</span>
+        <button type="button" class="info-link" id="about-firestore">About Firestore</button>
+        <button type="button" class="info-link" id="about-storage">About Storage</button>
+      </div>
     </nav>
     <main>
       <p id="preview-note" class="notice">Connecting to the live knowledge-base API…</p>
@@ -60,6 +66,27 @@
           <button class="primary" id="upload-scenarios">Add scenario</button></div>
         <div id="scenario-table" class="table-wrap"></div>
       </section>
+      <section id="mode" class="page" hidden>
+        <div class="heading"><div><p class="eyebrow">Learner access</p><h1>Mode management</h1></div></div>
+        <p class="notice">Practice Mode lets learners receive normal grounded RAG answers. Exam Mode blocks every learner chat request at the backend before retrieval or model generation and shows only the exam message.</p>
+        <div class="mode-panel">
+          <div class="mode-current">Current mode <span id="mode-badge" class="pill unknown">Loading</span></div>
+          <div class="mode-options" role="radiogroup" aria-label="Global learner mode">
+            <label class="mode-option">
+              <input type="radio" name="global-mode" value="PRACTICE">
+              <span><b>Practice Mode</b><small>Learner chatbot works normally with RAG retrieval and answers.</small></span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="global-mode" value="EXAM">
+              <span><b>Exam Mode</b><small>All learner questions are blocked at the backend. Chatbot assistance is unavailable.</small></span>
+            </label>
+          </div>
+          <div class="dialog-actions mode-actions">
+            <button type="button" id="save-mode" class="primary">Apply mode</button>
+          </div>
+          <p id="mode-note" class="mode-note"></p>
+        </div>
+      </section>
       <section id="storage" class="page" hidden>
         <div class="heading"><div><p class="eyebrow">Infrastructure</p><h1>Storage &amp; index inspection</h1></div>
           <button id="refresh-storage">Refresh</button></div>
@@ -81,6 +108,10 @@
       <div id="fields"></div>
       <div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary" id="save">Save</button></div>
     </form>
+  </dialog>
+  <dialog id="about-dialog" class="about-dialog">
+    <div class="about-head"><h2 id="about-title"></h2><button type="button" id="about-close">Close</button></div>
+    <div id="about-body"></div>
   </dialog>
 </body>
 </html>

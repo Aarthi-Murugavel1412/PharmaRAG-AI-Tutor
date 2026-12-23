@@ -22,6 +22,7 @@ from service.ollama_client import (
     installed_models, model_is_installed,
 )
 from service.tutor import answer_question, tutor_options
+from service.mode_store import EXAM_MESSAGE, mode_status
 from service.progress import progress_callback
 from service.machine_store import MachineValidationError, register_machine, reindex_all
 
@@ -77,21 +78,54 @@ def chat_error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
 
+@app.get("/api/mode")
+def current_mode() -> dict[str, Any]:
+    """Public global Practice/Exam status for learner session polling."""
+    return mode_status()
+
+
 @app.get("/api/tutor/options")
 def options() -> dict[str, Any]:
-    return tutor_options()
+    status = mode_status()
+    result = tutor_options()
+    result.update({
+        "systemMode": status["mode"],
+        "examMode": status["examMode"],
+        "examMessage": status["message"],
+    })
+    return result
 
 
 @app.post("/api/chat")
 def chat(payload: dict[str, Any]) -> Any:
+    status = mode_status()
+    if status["examMode"]:
+        return {
+            "answer": EXAM_MESSAGE,
+            "answerStyle": "exam_mode",
+            "examMode": True,
+            "blocked": True,
+            "machineUsed": None,
+            "machineName": None,
+            "scenarioUsed": None,
+            "mode": "EXAM",
+            "sources": [],
+            "retrievalDetails": {"scenario": [], "sopSections": [], "generalControls": []},
+            "insufficientInformation": False,
+            "routingNote": None,
+            "elapsedSeconds": 0.0,
+            "timingsMs": {},
+        }
     question = payload.get("question")
     machine = payload.get("activeMachine")
+    if machine is None:
+        machine = ""
     scenario = payload.get("activeScenarioId")
     mode = payload.get("mode")
     if not isinstance(question, str) or not question.strip() or len(question) > 1000:
         return chat_error(400, "VALIDATION_ERROR", "question must contain 1 to 1000 characters.")
-    if not isinstance(machine, str) or not machine.strip():
-        return chat_error(400, "VALIDATION_ERROR", "activeMachine is required.")
+    if not isinstance(machine, str):
+        return chat_error(400, "VALIDATION_ERROR", "activeMachine must be a string.")
     if scenario is not None and not isinstance(scenario, str):
         return chat_error(400, "VALIDATION_ERROR", "activeScenarioId must be a string.")
     if mode not in ("PRACTICE", "GUIDED"):

@@ -86,7 +86,11 @@ class AdminWorkspace:
         for record in sources.values():
             if record["type"] == "scenario" and record.get("scenario_id") in registry:
                 record["updated_at"] = registry[record["scenario_id"]].get("registered_at_utc")
+        stored_documents = self.catalog.list("documents")
         known_scenarios = {r.get("scenario_id") for r in sources.values() if r["type"] == "scenario"}
+        known_scenarios.update(
+            r.get("scenario_id") for r in stored_documents if r.get("type") == "scenario"
+        )
         for scenario_id, entry in registry.items():
             if scenario_id in known_scenarios:
                 continue
@@ -105,7 +109,7 @@ class AdminWorkspace:
             record["chunk_count"] = counts.get((record["type"], record["source_filename"]), 0) if counts is not None else 0
             record["index_status"] = ("unknown" if counts is None else
                                       "indexed" if record["chunk_count"] else "not_indexed")
-        sources.update({r["id"]: r for r in self.catalog.list("documents")})
+        sources.update({r["id"]: r for r in stored_documents})
         return sorted(sources.values(), key=lambda r: r["filename"].casefold())
 
     def document(self, key: str) -> dict:

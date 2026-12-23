@@ -22,13 +22,14 @@
       <p class="eyebrow">Learning settings</p>
       <h1>Session context</h1>
       <p class="intro">Choose a machine and an optional scenario for your questions.</p>
+      <p id="system-mode" class="system-mode" role="status" hidden></p>
       <label for="machine">Machine</label>
-      <select id="machine" disabled><option>Loading machines</option></select>
+      <select id="machine" disabled><option value="">Select a Machine</option></select>
       <label for="mode">Tutor mode</label>
       <select id="mode">
         <option value="PRACTICE">Practice</option>
         <option value="GUIDED">Guided</option>
-        <option value="EXAM" disabled>Exam (unavailable)</option>
+        <option value="EXAM" disabled>Exam (controlled by Admin)</option>
       </select>
       <label for="scenario">Active scenario</label>
       <select id="scenario"><option value="">No scenario</option></select>

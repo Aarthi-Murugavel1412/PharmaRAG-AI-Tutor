@@ -12,6 +12,8 @@ const connectionText = document.querySelector("#connection-text");
 let scenarios = [];
 let ready = false;
 let busy = false;
+let systemMode = "PRACTICE";
+let examMessage = "";
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -80,7 +82,8 @@ async function streamTutor(payload, onProgress) {
 function fillScenarios() {
   const previous = scenario.value;
   scenario.replaceChildren(new Option("No scenario", ""));
-  for (const item of scenarios.filter(item => item.machineCode === machine.value)) {
+  const available = scenarios.filter(item => !machine.value || item.machineCode === machine.value);
+  for (const item of available) {
     scenario.add(new Option(item.title + " · " + item.id, item.id));
   }
   if (Array.from(scenario.options).some(option => option.value === previous)) {
@@ -93,17 +96,47 @@ function setConnection(state, text) {
   connectionText.textContent = text;
 }
 
+function renderSystemMode(status) {
+  systemMode = status.mode || "PRACTICE";
+  examMessage = status.message || "";
+  const banner = document.querySelector("#system-mode");
+  if (status.examMode) {
+    banner.textContent = examMessage;
+    banner.hidden = false;
+  } else {
+    banner.textContent = "";
+    banner.hidden = true;
+  }
+}
+
+async function refreshMode() {
+  const status = await request("/api/mode");
+  renderSystemMode(status);
+  return status;
+}
+
 async function refreshContext() {
   const options = await request("/api/tutor/options");
-  const previous = machine.value;
-  machine.replaceChildren();
+  const previousMachine = machine.value;
+  machine.replaceChildren(new Option("Select a Machine", ""));
   for (const item of options.machines) {
     machine.add(new Option(item.code + " · " + item.name, item.code));
   }
-  if (Array.from(machine.options).some(option => option.value === previous)) machine.value = previous;
+  if (Array.from(machine.options).some(option => option.value === previousMachine)) {
+    machine.value = previousMachine;
+  } else {
+    machine.value = "";
+  }
   machine.disabled = false;
   scenarios = options.scenarios;
   fillScenarios();
+  if (options.systemMode) {
+    renderSystemMode({
+      mode: options.systemMode,
+      examMode: Boolean(options.examMode),
+      message: options.examMessage
+    });
+  }
   ready = true;
 }
 
@@ -111,6 +144,7 @@ async function connect() {
   setConnection("checking", "Checking connection");
   try {
     await refreshContext();
+    await refreshMode();
     await request("/health/ollama");
     setConnection("online", "Tutor connected");
   } catch (error) {
@@ -121,6 +155,7 @@ async function connect() {
 }
 
 function showDetails(article, data) {
+  if (data.needsClarification || !data.machineUsed) return;
   const details = element("details");
   details.append(element("summary", "Sources and retrieval details"));
   const context = [data.machineUsed + " · " + data.machineName];
@@ -173,12 +208,17 @@ form.addEventListener("submit", async event => {
       loading.querySelector("p").textContent = labels[event.stage] || "Working on your answer…";
     });
     loading.querySelector("p").textContent = data.answer;
-    if (data.answerStyle === "source_hint") {
+    if (data.examMode) {
+      loading.querySelector(".message-label").textContent = "AI Tutor";
+      renderSystemMode({mode:"EXAM", examMode:true, message:data.answer});
+    } else if (data.needsClarification) {
+      loading.querySelector(".message-label").textContent = "AI Tutor · Clarification";
+    } else if (data.answerStyle === "source_hint") {
       loading.querySelector(".message-label").textContent = "AI Tutor · Source hint";
     } else if (data.answerStyle === "source_fact") {
       loading.querySelector(".message-label").textContent = "AI Tutor · Source fact";
     }
-    showDetails(loading, data);
+    if (!data.examMode && !data.needsClarification) showDetails(loading, data);
     setConnection("online", "Tutor connected");
   } catch (error) {
     loading.classList.add("error");
@@ -211,4 +251,9 @@ document.querySelectorAll("[data-question]").forEach(button => {
     question.focus();
   });
 });
+setInterval(() => {
+  if (busy || document.hidden) return;
+  refreshMode().catch(() => {});
+  refreshContext().catch(() => {});
+}, 3000);
 connect();

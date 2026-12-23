@@ -80,11 +80,16 @@ const workspace = {
   deactivateMachine: code => api("/api/admin/machines/" + encodeURIComponent(code) + "/deactivate", {method:"POST"}),
   activateMachine: code => api("/api/admin/machines/" + encodeURIComponent(code) + "/activate", {method:"POST"}),
   storageObjects: prefix => api("/api/admin/storage/objects?prefix=" + encodeURIComponent(prefix || "knowledge-base/")),
-  indexInspect: () => api("/api/admin/index")
+  indexInspect: () => api("/api/admin/index"),
+  mode: () => api("/api/admin/mode"),
+  setMode: mode => api("/api/admin/mode", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({mode})
+  }),
+  about: () => api("/api/admin/about")
 };
 
 let documents = [], scenarios = [], machines = [], currentTab = "overview", submitEditor = null;
-let storageMode = "local", loadedOnce = false, cloudinaryObjects = [], indexInfo = null;
+let storageMode = "local", loadedOnce = false, cloudinaryObjects = [], indexInfo = null, modeInfo = null;
 
 function setBadge(text, state = "") {
   const badge = $("#environment");
@@ -158,6 +163,123 @@ function showTab(tab) {
   document.querySelectorAll("[data-tab]").forEach(b => {
     if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+  if (tab === "mode") run(loadMode);
+}
+
+function renderMode(status) {
+  modeInfo = status;
+  const exam = status?.mode === "EXAM";
+  const badge = $("#mode-badge");
+  badge.textContent = exam ? "Exam Mode" : "Practice Mode";
+  badge.className = "pill " + (exam ? "pending" : "indexed");
+  document.querySelectorAll('input[name="global-mode"]').forEach(radio => {
+    radio.checked = radio.value === (status?.mode || "PRACTICE");
+  });
+  $("#mode-note").textContent = status?.updatedAt
+    ? "Last updated: " + date(status.updatedAt)
+    : "Using the default Practice Mode.";
+}
+
+async function loadMode() {
+  const status = await workspace.mode();
+  renderMode(status);
+}
+
+async function saveMode() {
+  const selected = document.querySelector('input[name="global-mode"]:checked');
+  if (!selected) throw new Error("Select Practice Mode or Exam Mode.");
+  message("Updating global learner mode…");
+  const result = await workspace.setMode(selected.value);
+  renderMode(result);
+  message("Global mode set to " + (result.mode === "EXAM" ? "Exam Mode" : "Practice Mode") + ".");
+}
+
+function aboutRow(label, value) {
+  const row = node("div", undefined, "about-row");
+  row.append(node("span", label), node("span", String(value ?? "—")));
+  return row;
+}
+
+function aboutSection(title) {
+  const section = node("section", undefined, "about-section");
+  section.append(node("h2", title));
+  return section;
+}
+
+function statusPill(text, ok) {
+  return node("span", text || "Unknown", "pill " + (ok ? "indexed" : "failed"));
+}
+
+function renderAbout(kind, info) {
+  if (kind === "firestore") {
+    const fs = info.firestore || {};
+    const connection = aboutSection("Firestore connection");
+    const statusRow = node("div", undefined, "about-row");
+    statusRow.append(node("span", "Status"), statusPill(fs.status, fs.connected));
+    connection.append(statusRow);
+    connection.append(aboutRow("Firebase project", fs.projectId || "Not configured"));
+    connection.append(aboutRow("Active storage mode", info.storageMode || "—"));
+    const collections = aboutSection("Firestore collections used");
+    const list = node("ul");
+    for (const item of fs.collections || []) {
+      const li = node("li");
+      li.append(node("code", item.name), document.createTextNode(" — " + item.description));
+      list.append(li);
+    }
+    collections.append(list);
+    const consoleSection = aboutSection("Firebase Console");
+    consoleSection.append(node("p", "Path: " + (fs.consolePath || "Firebase Console -> Firestore Database -> Data")));
+    if (fs.consoleLink) {
+      const link = node("a", "Open Firestore in Firebase Console");
+      link.href = fs.consoleLink;
+      link.target = "_blank";
+      link.rel = "noopener";
+      consoleSection.append(link);
+    }
+    $("#about-body").replaceChildren(connection, collections, consoleSection);
+    return;
+  }
+  const storage = info.storage || {};
+  const connection = aboutSection("Cloudinary connection");
+  const statusRow = node("div", undefined, "about-row");
+  statusRow.append(node("span", "Status"), statusPill(storage.status, storage.connected));
+  connection.append(statusRow);
+  connection.append(aboutRow("Provider", storage.provider || "Cloudinary"));
+  connection.append(aboutRow("Cloud name", storage.cloudName || "Not configured"));
+  connection.append(aboutRow("Asset type", storage.resourceType || "raw"));
+  connection.append(aboutRow("Folder prefix", storage.prefix || "knowledge-base/"));
+  const structure = aboutSection("Stored files and folders");
+  structure.append(node("p", storage.explanation || "Original uploaded files are stored in Cloudinary."));
+  const list = node("ul");
+  for (const folder of storage.folderStructure || []) {
+    const li = node("li");
+    li.append(node("code", folder));
+    list.append(li);
+  }
+  structure.append(list);
+  const consoleSection = aboutSection("Cloudinary Console");
+  consoleSection.append(node("p", "Path: " + (storage.consolePath || "Cloudinary Console -> Assets -> Raw -> knowledge-base/")));
+  if (storage.consoleLink) {
+    const link = node("a", "Open Cloudinary Console");
+    link.href = storage.consoleLink;
+    link.target = "_blank";
+    link.rel = "noopener";
+    consoleSection.append(link);
+  }
+  $("#about-body").replaceChildren(connection, structure, consoleSection);
+}
+
+async function openAbout(kind) {
+  const dialog = $("#about-dialog");
+  $("#about-title").textContent = kind === "firestore" ? "About Firestore" : "About Storage";
+  $("#about-body").replaceChildren(node("p", "Loading configuration status…"));
+  if (!dialog.open) dialog.showModal();
+  try {
+    const info = await workspace.about();
+    renderAbout(kind, info);
+  } catch (error) {
+    $("#about-body").replaceChildren(node("p", error.message || String(error)));
+  }
 }
 
 function renderStorage() {
@@ -349,17 +471,19 @@ function renderDisconnectedState(error) {
 
 async function refresh() {
   try {
-    const [summary, docs, scenarioList, machineList] = await Promise.all([
+    const [summary, docs, scenarioList, machineList, modeStatus] = await Promise.all([
       workspace.overview(),
       workspace.documents(),
       workspace.scenarios(),
-      workspace.machines()
+      workspace.machines(),
+      workspace.mode()
     ]);
     documents = docs;
     scenarios = scenarioList;
     machines = machineList;
     storageMode = summary.storage_mode || "local";
     loadedOnce = true;
+    renderMode(modeStatus);
 
     setBadge("Connected", "ok");
     $("#preview-note").textContent = storageMode === "cloudinary"
@@ -524,6 +648,10 @@ $("#refresh-storage").addEventListener("click", () => run(async () => {
   await loadStorage();
   message("Storage and index refreshed.");
 }));
+$("#save-mode").addEventListener("click", () => run(saveMode));
+$("#about-firestore").addEventListener("click", () => openAbout("firestore"));
+$("#about-storage").addEventListener("click", () => openAbout("storage"));
+$("#about-close").addEventListener("click", () => $("#about-dialog").close());
 
 const adminKey = $("#admin-key");
 adminKey.value = sessionStorage.getItem("adminApiKey") || "";

@@ -12,6 +12,8 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
+from service.mode_store import mode_status, set_mode
+
 LOGGER = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/admin")
 _lock = threading.Lock()
@@ -152,6 +154,104 @@ def overview(request: Request):
     if denied:
         return denied
     return guard(lambda: current_workspace().overview())
+
+
+@router.get("/mode")
+def read_mode(request: Request):
+    denied = auth_failure(request)
+    if denied:
+        return denied
+    return guard(mode_status)
+
+
+@router.post("/mode")
+async def update_mode(request: Request):
+    denied = auth_failure(request)
+    if denied:
+        return denied
+    try:
+        payload = await request.json()
+    except ValueError:
+        return fail(400, "VALIDATION_ERROR", "Request body must be valid JSON.")
+    if not isinstance(payload, dict):
+        return fail(400, "VALIDATION_ERROR", "Mode details must be a JSON object.")
+    return guard(lambda: set_mode(payload.get("mode")))
+
+
+@router.get("/about")
+def about(request: Request):
+    denied = auth_failure(request)
+    if denied:
+        return denied
+
+    def read():
+        workspace = current_workspace()
+        catalog = workspace.catalog
+        try:
+            services = workspace.service_health(workspace.index.total_chunks())
+        except Exception:
+            services = workspace.service_health(None)
+        from service.firebase_runtime import storage_mode
+
+        mode = storage_mode(catalog)
+        cloud_name = getattr(getattr(catalog, "storage", None), "cloud_name", None)
+        firestore_client = getattr(catalog, "firestore", None)
+        project_id = getattr(firestore_client, "project", None)
+        if not project_id:
+            project_id = os.getenv("FIREBASE_PROJECT_ID", "").strip() or None
+        firestore_status = services.get("Firestore") or services.get("Firebase") or "Not configured"
+        cloudinary_status = services.get("Cloudinary")
+        if mode != "cloudinary":
+            cloudinary_status = cloudinary_status or "Not configured"
+        console_link = (
+            f"https://console.firebase.google.com/project/{project_id}/firestore/data"
+            if project_id else None
+        )
+        return {
+            "storageMode": mode,
+            "firestore": {
+                "status": firestore_status,
+                "connected": firestore_status == "Connected",
+                "projectId": project_id,
+                "collections": [
+                    {
+                        "name": "rag_documents",
+                        "description": "Metadata for uploaded SOP and scenario files: filename, machine code, version, Cloudinary public_id and secure_url, storage path, and indexing status.",
+                    },
+                    {
+                        "name": "rag_machines",
+                        "description": "Custom machine registry entries: machine code, name, description, aliases, and active/inactive status.",
+                    },
+                    {
+                        "name": "rag_settings",
+                        "description": "Global tutor settings. Document 'mode' stores the Admin-selected Practice or Exam mode.",
+                    },
+                ],
+                "consolePath": (
+                    f"Firebase Console -> project {project_id} -> Firestore Database -> Data"
+                    if project_id else "Firebase Console -> Firestore Database -> Data"
+                ),
+                "consoleLink": console_link,
+            },
+            "storage": {
+                "status": cloudinary_status or "Not configured",
+                "connected": cloudinary_status == "Connected",
+                "provider": "Cloudinary",
+                "cloudName": cloud_name,
+                "resourceType": "raw",
+                "prefix": "knowledge-base/",
+                "folderStructure": [
+                    "knowledge-base/machines/<machine-code>/<document-id>/v<version>-<unique-id>.<ext>",
+                    "knowledge-base/scenarios/<document-id>/v<version>-<unique-id>.json",
+                ],
+                "explanation": "Original uploaded SOP, machine, and scenario files are stored as Cloudinary raw assets. Firestore stores their metadata, and prepacked knowledge_base files remain unchanged in the repository.",
+                "consolePath": "Cloudinary Console -> Assets -> Raw -> knowledge-base/",
+                "consoleLink": "https://console.cloudinary.com/",
+            },
+            "mode": mode_status(),
+        }
+
+    return guard(read)
 
 
 @router.get("/storage/objects")
